@@ -460,6 +460,10 @@ body {
 .log li { padding: 7px 0; color: var(--muted); border-bottom: 1px solid rgba(195, 180, 244, 0.08); }
 .log li:first-child { color: var(--text); }
 
+/* Sticker controls */
+.sticker-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.sticker-actions .btn { margin: 0; }
+
 /* Settings */
 .setting { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }
 .setting input { width: 18px; height: 18px; accent-color: var(--neon-pink); cursor: pointer; }

@@ -59,13 +59,16 @@ socket.on('assigned', (color) => {
   const icon = document.createElement('span');
   icon.className = 'badge-piece ' + color;
   icon.textContent = '♚';
+  const text = document.createElement('span');
   const verb = document.createElement('span');
   verb.className = 'badge-verb';
   verb.textContent = 'Playing ';
   const label = document.createElement('span');
   label.className = 'badge-color';
   label.textContent = color;
-  badgeEl.append(icon, verb, label);
+  text.append(verb, label);
+  badgeEl.append(icon, text);
+  badgeEl.setAttribute('aria-label', 'Playing ' + color);
 
   buildBoard(color);
 });

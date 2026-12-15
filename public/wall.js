@@ -1,19 +1,45 @@
 // ===== Shadow Chess sticker wall =====
 // Shows the meme stickers from public/memes in the background.
-// If wall.json exists, everyone sees exactly that layout.
-// If not, the stickers are scattered randomly around the edges.
+// If wall.json exists, everyone sees that designed layout; if not, the stickers are scattered randomly.
+// Each player can also hide the stickers or shuffle them on their own screen (sidebar, "Stickers").
 
 (() => {
   const layer = document.getElementById('stickers');
+  const controls = document.getElementById('sticker-controls');
+  const toggle = document.getElementById('show-stickers');
+  const shuffleBtn = document.getElementById('shuffle-stickers');
+  const resetBtn = document.getElementById('reset-stickers');
 
-  // Spots around the edges of the screen (left %, top %) for the random layout
+  // Spots around the edges of the screen (left %, top %) for random layouts
   const SPOTS = [
     [5, 30], [3, 60], [8, 90], [26, 97], [50, 99],
     [74, 97], [68, 5], [96, 30], [97, 60], [93, 90],
   ];
   const SPOTS_PHONE = [[2, 22], [98, 30], [2, 52], [98, 66], [3, 84], [97, 94]];
 
+  let files = [];       // picture file names in public/memes
+  let designed = null;  // the layout from wall.json, if there is one
+  let current = [];     // the layout shown right now
+  let show = loadPreference();
+
   const isPhone = () => window.innerWidth < 760;
+  const between = (min, max) => min + Math.random() * (max - min);
+
+  function loadPreference() {
+    try {
+      return localStorage.getItem('shadowchess-stickers') !== 'off';
+    } catch {
+      return true;
+    }
+  }
+
+  function savePreference() {
+    try {
+      localStorage.setItem('shadowchess-stickers', show ? 'on' : 'off');
+    } catch {
+      // Some browsers block storage; the choice just won't be remembered
+    }
+  }
 
   function shuffled(list) {
     const copy = list.slice();
@@ -24,9 +50,7 @@
     return copy;
   }
 
-  const between = (min, max) => min + Math.random() * (max - min);
-
-  function randomWall(files) {
+  function randomWall() {
     const spots = shuffled(isPhone() ? SPOTS_PHONE : SPOTS);
     const picks = shuffled(files);
     const count = Math.min(spots.length, picks.length);
@@ -44,10 +68,11 @@
   }
 
   // Each sticker: { file, x, y, width, tilt }. x and y are its centre in % of the screen.
-  function draw(wall) {
-    const scale = isPhone() ? 0.55 : 1; // smaller stickers on phones
+  function draw() {
     layer.innerHTML = '';
-    wall.forEach((s, i) => {
+    if (!show) return;
+    const scale = isPhone() ? 0.55 : 1; // smaller stickers on phones
+    current.forEach((s, i) => {
       const img = document.createElement('img');
       img.className = 'sticker slap';
       img.src = '/memes/' + encodeURIComponent(s.file);
@@ -63,7 +88,6 @@
   }
 
   async function load() {
-    let files = [];
     let saved = null;
     try {
       files = await (await fetch('/api/memes')).json();
@@ -77,11 +101,38 @@
     }
 
     if (saved && Array.isArray(saved.stickers)) {
-      draw(saved.stickers.filter(s => files.includes(s.file)));
-    } else {
-      draw(randomWall(files));
+      designed = saved.stickers.filter(s => files.includes(s.file));
     }
+    current = designed || randomWall();
+
+    controls.classList.toggle('hidden', files.length === 0);
+    toggle.checked = show;
+    draw();
   }
+
+  toggle.addEventListener('change', () => {
+    show = toggle.checked;
+    savePreference();
+    draw();
+  });
+
+  shuffleBtn.addEventListener('click', () => {
+    show = true;
+    toggle.checked = true;
+    savePreference();
+    current = randomWall();
+    resetBtn.classList.toggle('hidden', !designed);
+    draw();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    current = designed;
+    resetBtn.classList.add('hidden');
+    show = true;
+    toggle.checked = true;
+    savePreference();
+    draw();
+  });
 
   load();
 })();
