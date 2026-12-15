@@ -38,6 +38,9 @@ const trayTook = document.getElementById('tray-took');
 const trayLost = document.getElementById('tray-lost');
 const revealBox = document.getElementById('reveal-captures');
 const settingsNote = document.getElementById('settings-note');
+const clockBox = document.getElementById('use-clock');
+const clockTop = document.getElementById('clock-top');
+const clockBottom = document.getElementById('clock-bottom');
 const logEl = document.getElementById('log');
 const toastEl = document.getElementById('toast');
 
@@ -97,8 +100,11 @@ socket.on('message', (text) => {
   showToast(text);
 });
 
+let stateAt = 0; // when the latest state arrived (for counting down the running clock)
+
 socket.on('state', (newState) => {
   state = newState;
+  stateAt = performance.now();
   selected = null;
   guessTarget = null;
   render();
@@ -201,6 +207,12 @@ function render() {
   if (guessTarget) {
     getSquare(guessTarget.row, guessTarget.col).classList.add('guess-target');
     guessTitle.textContent = `What is the piece on ${squareName(guessTarget.row, guessTarget.col)}?`;
+    const ruledOut = state.board[guessTarget.row][guessTarget.col].ruledOut || [];
+    for (const [type, button] of Object.entries(guessOptionButtons)) {
+      const out = ruledOut.includes(type);
+      button.disabled = out;
+      button.title = out ? `You already guessed ${NAMES[type]} wrong` : '';
+    }
     const screenRow = myColor === 'black' ? 7 - guessTarget.row : guessTarget.row;
     guessPanel.classList.toggle('at-top', screenRow >= 4);
   }
@@ -213,6 +225,9 @@ function render() {
 
   revealBox.checked = state.revealCaptures;
   revealBox.disabled = state.settingsLocked || state.phase === 'over';
+  clockBox.checked = state.clock.on;
+  clockBox.disabled = revealBox.disabled;
+  updateClocks();
   settingsNote.textContent = revealBox.disabled
     ? 'Locked until the next game. It can only change before the first move.'
     : 'Either player can change this before the first move.';
@@ -310,11 +325,14 @@ function handleClick(row, col) {
   if (piece && piece.color !== myColor && piece.type === '?') {
     guessTarget = { row, col };
     render();
-    guessButtons.querySelector('button').focus();
+    const firstAllowed = guessButtons.querySelector('button:not(:disabled)');
+    if (firstAllowed) firstAllowed.focus();
   }
 }
 
 // ---------- Guess panel and buttons ----------
+
+const guessOptionButtons = {};
 
 for (const type of ['Q', 'R', 'B', 'N', 'P']) {
   const button = document.createElement('button');
@@ -328,6 +346,7 @@ for (const type of ['Q', 'R', 'B', 'N', 'P']) {
   name.textContent = NAMES[type];
   button.append(glyph, name);
 
+  guessOptionButtons[type] = button;
   button.addEventListener('click', () => {
     if (!guessTarget) return;
     socket.emit('guess', { at: guessTarget, type });
@@ -349,6 +368,48 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- Other buttons ----------
+
+clockBox.addEventListener('change', () => {
+  socket.emit('setClock', clockBox.checked);
+});
+
+// ---------- Chess clocks ----------
+
+function timeLeft(color) {
+  const c = state.clock;
+  const ms = c[color] - (c.running === color ? performance.now() - stateAt : 0);
+  return Math.max(0, ms);
+}
+
+function formatTime(ms) {
+  const total = Math.ceil(ms / 1000);
+  return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
+}
+
+function fillClock(el, color, name) {
+  const ms = timeLeft(color);
+  if (!el.firstChild) {
+    el.innerHTML = '<span class="clock-name"></span><span class="clock-time"></span>';
+  }
+  el.firstChild.textContent = name;
+  el.lastChild.textContent = formatTime(ms);
+  el.classList.toggle('running', state.clock.running === color);
+  el.classList.toggle('low', ms < 60000);
+}
+
+function updateClocks() {
+  const on = Boolean(state && myColor && state.clock.on);
+  clockTop.classList.toggle('hidden', !on);
+  clockBottom.classList.toggle('hidden', !on);
+  if (!on) return;
+  const opponent = myColor === 'white' ? 'black' : 'white';
+  fillClock(clockTop, opponent, 'Opponent');
+  fillClock(clockBottom, myColor, 'You');
+}
+
+setInterval(() => {
+  if (state && state.clock.on && state.clock.running) updateClocks();
+}, 250);
 
 revealBox.addEventListener('change', () => {
   socket.emit('setRevealCaptures', revealBox.checked);

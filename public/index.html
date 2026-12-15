@@ -28,6 +28,8 @@
     <section class="stage">
       <p id="status" class="status" role="status">Connecting…</p>
 
+      <div id="clock-top" class="clock hidden" aria-live="off"></div>
+
       <div class="board-frame">
         <div id="board" aria-label="Chessboard"></div>
 
@@ -38,6 +40,8 @@
           <button id="guess-cancel" class="btn btn-ghost btn-small" type="button">Cancel</button>
         </div>
       </div>
+
+      <div id="clock-bottom" class="clock hidden" aria-live="off"></div>
 
       <div class="actions">
         <button id="new-game" class="btn btn-primary hidden" type="button">New game</button>
@@ -64,6 +68,10 @@
         <label class="setting">
           <input type="checkbox" id="reveal-captures">
           <span>Show what captured pieces were</span>
+        </label>
+        <label class="setting setting-gap">
+          <input type="checkbox" id="use-clock">
+          <span>10-minute clock for each player</span>
         </label>
         <p id="settings-note" class="note"></p>
       </section>

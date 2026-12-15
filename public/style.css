@@ -213,6 +213,35 @@ body {
 .status[data-tone="alert"] { border-color: rgba(255, 95, 174, 0.75);  box-shadow: 0 0 26px rgba(255, 95, 174, 0.35); }
 .status[data-tone="gold"]  { border-color: rgba(255, 207, 102, 0.75); box-shadow: 0 0 26px rgba(255, 207, 102, 0.28); }
 
+/* ---------- Chess clocks ---------- */
+
+.clock {
+  width: calc(var(--sq) * 8 + 8px);
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 18px;
+  border-radius: 14px;
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  backdrop-filter: blur(12px);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.clock-name { font-size: 14px; color: var(--muted); }
+.clock-time {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.clock.running { border-color: rgba(99, 226, 255, 0.7); box-shadow: 0 0 22px rgba(99, 226, 255, 0.28); }
+.clock.running .clock-name { color: var(--text); }
+.clock.low .clock-time { color: var(--neon-pink); }
+.clock.low.running { border-color: rgba(255, 95, 174, 0.8); box-shadow: 0 0 22px rgba(255, 95, 174, 0.35); }
+
 /* ---------- The board ---------- */
 
 .board-frame {
@@ -374,8 +403,12 @@ body {
   transition: background 0.15s, border-color 0.15s;
 }
 .guess-option .glyph { font-size: 28px; line-height: 1; }
-.guess-option:hover,
+.guess-option:hover:not(:disabled),
 .guess-option:focus-visible { background: rgba(99, 226, 255, 0.18); border-color: var(--ice); }
+
+/* Types you already guessed wrong for this piece */
+.guess-option:disabled { opacity: 0.3; cursor: not-allowed; }
+.guess-option:disabled span:last-child { text-decoration: line-through; }
 
 /* ---------- Buttons ---------- */
 
@@ -459,6 +492,8 @@ body {
 }
 .log li { padding: 7px 0; color: var(--muted); border-bottom: 1px solid rgba(195, 180, 244, 0.08); }
 .log li:first-child { color: var(--text); }
+
+.setting-gap { margin-top: 12px; }
 
 /* Sticker controls */
 .sticker-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

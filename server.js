@@ -72,7 +72,7 @@ function shuffle(list) {
 }
 
 function placeArmy(board, color, backRow, frontRow) {
-  board[backRow][4] = { type: 'K', color: color, revealed: true, moved: false };
+  board[backRow][4] = { type: 'K', color: color, revealed: true, moved: false, wrong: [] };
 
   // The 15 squares behind the king that get shuffled pieces
   const squares = [];
@@ -90,7 +90,7 @@ function placeArmy(board, color, backRow, frontRow) {
   } while (!bishopsOnOppositeColours(pieces, squares));
 
   squares.forEach(([row, col], i) => {
-    board[row][col] = { type: pieces[i], color: color, revealed: false, moved: false };
+    board[row][col] = { type: pieces[i], color: color, revealed: false, moved: false, wrong: [] };
   });
 }
 
@@ -330,6 +330,14 @@ let settingsLocked;  // settings can only change before the first move or guess
 // Setting: show what captured pieces were? (kept between games)
 let revealCaptures = true;
 
+// Setting: a 10-minute chess clock for each player (kept between games)
+let useClock = true;
+const CLOCK_MS = Number(process.env.CLOCK_MS) || 10 * 60 * 1000;
+let clocks;              // time left in ms: { white, black }
+let runningColor = null; // whose clock is ticking right now
+let runningSince = 0;    // when it started ticking
+let flagTimer = null;    // fires when the ticking clock reaches zero
+
 function newGame() {
   game = createBoard();
   turn = 'white';
@@ -339,6 +347,9 @@ function newGame() {
   takenBy = { white: [], black: [] };
   lastMove = null;
   settingsLocked = false;
+  clocks = { white: CLOCK_MS, black: CLOCK_MS };
+  runningColor = null;
+  clearTimeout(flagTimer);
   log = ['New game started. White moves first.'];
   printBoard(game);
 }
@@ -359,7 +370,7 @@ function makeView(board, color) {
   return board.map(row => row.map(piece => {
     if (!piece) return null;
     if (piece.color === color || piece.revealed) return { type: piece.type, color: piece.color };
-    return { type: '?', color: piece.color };
+    return { type: '?', color: piece.color, ruledOut: piece.wrong.slice() };
   }));
 }
 
@@ -376,6 +387,7 @@ function stateFor(color) {
     lastMove,
     revealCaptures,
     settingsLocked,
+    clock: { on: useClock, white: clocks.white, black: clocks.black, running: runningColor },
     taken: {
       // Pieces I took: hidden ones stay '?' unless the reveal setting is on
       byMe: takenBy[color].map(p => ({
@@ -390,7 +402,36 @@ function stateFor(color) {
   };
 }
 
+// Charge the elapsed time to whoever's clock was ticking, check for a flag fall,
+// then start the clock of the player whose turn it is (if the clock should be running).
+function syncClock() {
+  const now = Date.now();
+  if (runningColor) clocks[runningColor] = Math.max(0, clocks[runningColor] - (now - runningSince));
+  runningColor = null;
+  clearTimeout(flagTimer);
+
+  if (!useClock || phase === 'over') return;
+
+  for (const c of ['white', 'black']) {
+    if (clocks[c] <= 0) {
+      phase = 'over';
+      penaltyPicker = null;
+      result = `${capital(c)} ran out of time. ${capital(other(c))} wins.`;
+      addLog(result);
+      return;
+    }
+  }
+
+  // The clock starts after the first move, and pauses while a player is disconnected
+  if (settingsLocked && connected('white') && connected('black')) {
+    runningColor = turn;
+    runningSince = now;
+    flagTimer = setTimeout(sendState, clocks[turn] + 50);
+  }
+}
+
 function sendState() {
+  syncClock();
   for (const c of ['white', 'black']) {
     if (connected(c)) io.to(seats[c].socketId).emit('state', stateFor(c));
   }
@@ -503,7 +544,10 @@ io.on('connection', (socket) => {
     piece.moved = true;
 
     // Pawn reaching the far end becomes a queen (quietly: it stays hidden)
-    if (piece.type === 'P' && (to.row === 0 || to.row === 7)) piece.type = 'Q';
+    if (piece.type === 'P' && (to.row === 0 || to.row === 7)) {
+      piece.type = 'Q';
+      piece.wrong = piece.wrong.filter(t => t !== 'Q');
+    }
 
     let text = `${capital(color)}: ${squareName(from.row, from.col)} → ${squareName(to.row, to.col)}`;
     if (captured) {
@@ -531,6 +575,9 @@ io.on('connection', (socket) => {
 
     const target = game[guess.at.row][guess.at.col];
     if (!target || target.color === color || target.revealed) return;
+    if (target.wrong.includes(guess.type)) {
+      return socket.emit('message', `You already know that piece isn't a ${NAMES[guess.type]}.`);
+    }
 
     settingsLocked = true;
     const where = squareName(guess.at.row, guess.at.col);
@@ -542,6 +589,7 @@ io.on('connection', (socket) => {
       turn = other(turn);
       checkGameEnd();
     } else {
+      target.wrong.push(guess.type);
       addLog(`${said} Wrong!`);
       turn = other(turn);
       if (removablePieces(game, color).length > 0) {
@@ -588,6 +636,19 @@ io.on('connection', (socket) => {
     }
     revealCaptures = value;
     addLog(`${capital(color)} turned "show captured pieces" ${value ? 'ON' : 'OFF'}.`);
+    sendState();
+  });
+
+  // --- Changing the clock setting (only before the first move) ---
+  socket.on('setClock', (value) => {
+    if (typeof value !== 'boolean' || phase === 'over') return;
+    if (settingsLocked) {
+      socket.emit('message', 'Settings can only be changed before the first move of a game.');
+      sendState();
+      return;
+    }
+    useClock = value;
+    addLog(`${capital(color)} turned the 10-minute clock ${value ? 'ON' : 'OFF'}.`);
     sendState();
   });
 
