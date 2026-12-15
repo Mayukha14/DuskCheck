@@ -1,1 +1,18 @@
-body { background: #1e1b2e; color: #46deecc0 ; font-family: sans-serif;}
+body {
+  background: #1e1b2e;
+  color: #e0d7ff;
+  font-family: sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+#board {
+    display: grid;
+    grid-template-columns: repeat(8, 60px);
+    grid-template-rows: repeat(8, 60px);
+    width: 480px;
+    border: 3px solid #000000;
+}
+.sqaure { display: flex; align-items: center; justify-content: center; font-size: 28px; }
+.light { background: #d8cff0;}
+.dark { background: #6b5b95; }
