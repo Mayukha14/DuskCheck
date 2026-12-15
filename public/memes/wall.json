@@ -1,0 +1,39 @@
+{
+  "stickers": [
+    {
+      "file": "bathameez.png",
+      "x": 92.38,
+      "y": 82.57,
+      "width": 288,
+      "tilt": -9
+    },
+    {
+      "file": "download-18.png",
+      "x": 7.07,
+      "y": 85.65,
+      "width": 267,
+      "tilt": -14
+    },
+    {
+      "file": "download-21.png",
+      "x": 52.3,
+      "y": 92.43,
+      "width": 228,
+      "tilt": 7
+    },
+    {
+      "file": "download-22.png",
+      "x": 92.36,
+      "y": 31.99,
+      "width": 231,
+      "tilt": 6
+    },
+    {
+      "file": "download-28.png",
+      "x": 7.72,
+      "y": 35.25,
+      "width": 238,
+      "tilt": 9
+    }
+  ]
+}

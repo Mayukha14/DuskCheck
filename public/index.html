@@ -1,15 +1,98 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DuskCheck</title>
-    <link rel="stylesheet" href="style.css"
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DuskCheck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>DuskCheck</h1>
-    <div id="board"></div>
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="client.js"></script>
+  <!-- The dusk sky behind everything: a setting sun and a few stars -->
+  <div class="sky" aria-hidden="true">
+    <div class="stars"></div>
+    <div class="sun"></div>
+  </div>
+
+  <!-- Meme stickers from public/memes get placed here -->
+  <div id="stickers" class="stickers" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <h1 class="wordmark">DuskCheck</h1>
+    <div id="player-badge" class="badge">Connecting…</div>
+  </header>
+
+  <main class="layout">
+    <section class="stage">
+      <p id="status" class="status" role="status">Connecting…</p>
+
+      <div class="board-frame">
+        <div id="board" aria-label="Chessboard"></div>
+
+        <div id="guess-panel" class="guess hidden" role="dialog" aria-labelledby="guess-title">
+          <p id="guess-title" class="guess-title">What is this piece?</p>
+          <p class="guess-hint">Guessing uses your turn. If you're wrong, your opponent removes one of your pieces.</p>
+          <div id="guess-buttons" class="guess-options"></div>
+          <button id="guess-cancel" class="btn btn-ghost btn-small" type="button">Cancel</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="new-game" class="btn btn-primary hidden" type="button">New game</button>
+        <button id="resign" class="btn btn-ghost hidden" type="button">Resign</button>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <section class="block">
+        <h2>Captured</h2>
+        <p class="tray-label">You took</p>
+        <div id="tray-took" class="tray"></div>
+        <p class="tray-label">You lost</p>
+        <div id="tray-lost" class="tray"></div>
+      </section>
+
+      <section class="block">
+        <h2>Game log</h2>
+        <ul id="log" class="log"></ul>
+      </section>
+
+      <section class="block">
+        <h2>Settings</h2>
+        <label class="setting">
+          <input type="checkbox" id="reveal-captures">
+          <span>Show what captured pieces were</span>
+        </label>
+        <p id="settings-note" class="note"></p>
+      </section>
+
+      <section id="meme-controls" class="block hidden">
+        <h2>Stickers</h2>
+        <label class="setting">
+          <input type="checkbox" id="show-memes" checked>
+          <span>Show meme stickers</span>
+        </label>
+        <button id="shuffle-memes" class="btn btn-ghost btn-small shuffle" type="button">Shuffle stickers</button>
+        <p class="note">Only changes your own screen.</p>
+      </section>
+
+      <details class="block help">
+        <summary>How to play</summary>
+        <ul>
+          <li>Every piece except the king starts shuffled and hidden from your opponent.</li>
+          <li>Click one of your pieces, then a glowing dot to move it.</li>
+          <li>To guess, click an enemy orb with none of your pieces selected, then pick a piece type. Guessing uses your turn.</li>
+          <li>Guess right and that piece is revealed. Guess wrong and your opponent removes one of your pieces.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast" role="alert"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="client.js"></script>
 </body>
 </html>
