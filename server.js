@@ -1,4 +1,4 @@
-// ===== DuskCheck server: the referee =====
+// ===== Shadow Chess server: the referee =====
 // It is the only place that knows where every real piece is.
 
 const express = require('express');
@@ -290,7 +290,36 @@ function removablePieces(board, color) {
 // a browser tab that reconnects with the same token gets its seat back.
 const seats = { white: null, black: null };
 const SEAT_HOLD_MS = Number(process.env.SEAT_HOLD_MS) || 2 * 60 * 1000; // how long a seat is kept for a player whose connection dropped
+const QUICK_FREE_MS = 4000; // a seat whose player closed the tab is freed this quickly
 const connected = c => Boolean(seats[c] && seats[c].socketId);
+
+// Free a seat after ms, unless its player has come back by then
+function scheduleFree(color, seat, ms) {
+  clearTimeout(seat.leaveTimer);
+  seat.leaveTimer = setTimeout(() => {
+    if (seats[color] !== seat || seat.socketId) return;
+    seats[color] = null;
+    console.log(color, 'left');
+    if (!seats.white && !seats.black) {
+      newGame();
+    } else {
+      addLog(`${capital(color)} left the game.`);
+      sendState();
+    }
+  }, ms);
+}
+
+// A tab that is closing sends its seat ticket here, so its seat can be freed quickly
+app.post('/api/leave', express.text({ limit: '1kb' }), (req, res) => {
+  const token = typeof req.body === 'string' ? req.body.trim() : '';
+  const color = ['white', 'black'].find(c => seats[c] && seats[c].token === token);
+  if (color) {
+    const seat = seats[color];
+    seat.released = true;
+    if (!seat.socketId) scheduleFree(color, seat, QUICK_FREE_MS);
+  }
+  res.status(204).end();
+});
 let game, turn, phase, penaltyPicker, result, log;
 // phase is 'play', 'penalty' (someone is choosing a piece to remove) or 'over'
 
@@ -404,7 +433,11 @@ io.on('connection', (socket) => {
   // Is this someone coming back to a seat they already hold? Otherwise take a free seat.
   let color = ['white', 'black'].find(c => seats[c] && seats[c].token === token) || null;
   const returning = Boolean(color);
-  if (!color) color = ['white', 'black'].find(c => !seats[c]) || null;
+  if (!color) {
+    color = ['white', 'black'].find(c => !seats[c])
+      || ['white', 'black'].find(c => seats[c] && seats[c].released && !seats[c].socketId)
+      || null;
+  }
 
   if (!color) {
     socket.emit('full');
@@ -420,18 +453,24 @@ io.on('connection', (socket) => {
     if (seat.socketId && seat.socketId !== socket.id) {
       const oldSocket = io.sockets.sockets.get(seat.socketId);
       if (oldSocket) {
-        oldSocket.emit('message', 'DuskCheck is open in another tab, so this one has stopped.');
+        oldSocket.emit('message', 'Shadow Chess is open in another tab, so this one has stopped.');
         oldSocket.disconnect(true);
       }
     }
     seat.socketId = socket.id;
+    seat.released = false;
     if (seat.noticed) {
       seat.noticed = false;
       addLog(`${capital(color)} is back.`);
     }
     console.log(color, 'reconnected');
   } else {
-    seats[color] = { token, socketId: socket.id, leaveTimer: null, noticeTimer: null, noticed: false };
+    if (seats[color]) {
+      // Taking over a seat whose player closed their tab
+      clearTimeout(seats[color].leaveTimer);
+      clearTimeout(seats[color].noticeTimer);
+    }
+    seats[color] = { token, socketId: socket.id, leaveTimer: null, noticeTimer: null, noticed: false, released: false };
     console.log(color, 'joined');
     addLog(`${capital(color)} joined.`);
   }
@@ -576,26 +615,21 @@ io.on('connection', (socket) => {
     console.log(color, 'disconnected');
     sendState();
 
-    // Quick blips (Socket.IO reconnects by itself) don't need a log line
+    if (seat.released) {
+      // They closed the tab: free the seat soon
+      scheduleFree(color, seat, QUICK_FREE_MS);
+      return;
+    }
+
+    // The connection dropped: hold the seat so they can come back.
+    // Quick blips (Socket.IO reconnects by itself) don't need a log line.
     seat.noticeTimer = setTimeout(() => {
-      if (seat.socketId) return;
+      if (seat.socketId || seat.released) return;
       seat.noticed = true;
       addLog(`${capital(color)} lost connection. Their seat is kept for 2 minutes.`);
       sendState();
     }, 4000);
-
-    // Still gone after the hold time: free the seat
-    seat.leaveTimer = setTimeout(() => {
-      if (seats[color] !== seat || seat.socketId) return;
-      seats[color] = null;
-      console.log(color, 'left');
-      if (!seats.white && !seats.black) {
-        newGame();
-      } else {
-        addLog(`${capital(color)} left the game.`);
-        sendState();
-      }
-    }, SEAT_HOLD_MS);
+    scheduleFree(color, seat, SEAT_HOLD_MS);
   });
 });
 

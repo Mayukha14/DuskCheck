@@ -1,4 +1,4 @@
-// ===== DuskCheck client: runs in each player's browser =====
+// ===== Shadow Chess client: runs in each player's browser =====
 // It only ever knows what the server lets this player see.
 
 // Each browser tab keeps a seat ticket, so a dropped connection gets its seat back
@@ -18,7 +18,13 @@ function seatToken() {
   }
 }
 
-const socket = io({ auth: { token: seatToken() } });
+const myToken = seatToken();
+const socket = io({ auth: { token: myToken } });
+
+// Closing the tab frees your seat quickly (a refresh still gets it back)
+window.addEventListener('pagehide', () => {
+  if (navigator.sendBeacon) navigator.sendBeacon('/api/leave', myToken);
+});
 
 const boardEl = document.getElementById('board');
 const statusEl = document.getElementById('status');
@@ -53,9 +59,13 @@ socket.on('assigned', (color) => {
   const icon = document.createElement('span');
   icon.className = 'badge-piece ' + color;
   icon.textContent = '♚';
+  const verb = document.createElement('span');
+  verb.className = 'badge-verb';
+  verb.textContent = 'Playing ';
   const label = document.createElement('span');
-  label.textContent = 'Playing ' + color;
-  badgeEl.append(icon, label);
+  label.className = 'badge-color';
+  label.textContent = color;
+  badgeEl.append(icon, verb, label);
 
   buildBoard(color);
 });
@@ -72,7 +82,7 @@ socket.on('full', () => {
 socket.on('disconnect', (reason) => {
   if (gameFull) return; // keep the "game full" message
   if (reason === 'io server disconnect') {
-    // The server closed this tab on purpose (the same player opened DuskCheck somewhere else)
+    // The server closed this tab on purpose (the same player opened Shadow Chess somewhere else)
     statusEl.textContent = 'This tab has stopped. Refresh it to play here instead.';
   } else {
     statusEl.textContent = 'Connection lost. Reconnecting…';

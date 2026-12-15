@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DuskCheck</title>
+  <title>Shadow Chess</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
@@ -20,7 +20,7 @@
   <div id="stickers" class="stickers" aria-hidden="true"></div>
 
   <header class="topbar">
-    <h1 class="wordmark">DuskCheck</h1>
+    <h1 class="wordmark">Shadow Chess</h1>
     <div id="player-badge" class="badge">Connecting…</div>
   </header>
 
@@ -68,16 +68,6 @@
         <p id="settings-note" class="note"></p>
       </section>
 
-      <section id="meme-controls" class="block hidden">
-        <h2>Stickers</h2>
-        <label class="setting">
-          <input type="checkbox" id="show-memes" checked>
-          <span>Show meme stickers</span>
-        </label>
-        <button id="shuffle-memes" class="btn btn-ghost btn-small shuffle" type="button">Shuffle stickers</button>
-        <p class="note">Only changes your own screen.</p>
-      </section>
-
       <details class="block help">
         <summary>How to play</summary>
         <ul>
@@ -94,5 +84,6 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="client.js"></script>
+  <script src="wall.js"></script>
 </body>
 </html>

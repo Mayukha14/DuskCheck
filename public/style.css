@@ -1,5 +1,5 @@
 /* ===================================================
-   DuskCheck: neon dusk theme
+   Shadow Chess: neon dusk theme
    =================================================== */
 
 :root {
@@ -116,67 +116,6 @@ body {
   opacity: var(--sticker-opacity);
 }
 
-/* ---------- Sticker wall editor (only appears on localhost) ---------- */
-
-.wall-edit-btn {
-  position: fixed;
-  left: 16px;
-  bottom: 16px;
-  z-index: 40;
-  font-size: 13px;
-  padding: 8px 16px;
-}
-
-/* While editing, the game fades back and the stickers come to the front */
-.editing-wall .topbar,
-.editing-wall .layout {
-  opacity: 0.18;
-  pointer-events: none;
-  transition: opacity 0.2s;
-}
-.editing-wall .stickers { z-index: 30; pointer-events: auto; }
-.editing-wall .sticker { cursor: grab; touch-action: none; }
-.editing-wall .sticker:active { cursor: grabbing; }
-.sticker.selected-sticker { outline: 3px dashed var(--ice); outline-offset: 6px; }
-
-.wall-toolbar {
-  position: fixed;
-  left: 50%;
-  bottom: 16px;
-  translate: -50% 0;
-  z-index: 40;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  padding: 12px 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 10px 14px;
-  font-size: 13px;
-  border-radius: 16px;
-  background: rgba(18, 11, 42, 0.95);
-  border: 1px solid rgba(99, 226, 255, 0.45);
-  box-shadow: 0 0 30px rgba(99, 226, 255, 0.2), 0 20px 40px rgba(0, 0, 0, 0.5);
-}
-.wall-toolbar .btn { margin: 0; }
-.wall-hint { color: var(--muted); }
-.wall-divider { width: 1px; align-self: stretch; background: var(--glass-line); }
-.wall-selected { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-.wall-selected.disabled { opacity: 0.4; }
-.wall-toolbar label { display: flex; align-items: center; gap: 6px; }
-.wall-toolbar input[type="range"] { width: 110px; accent-color: var(--ice); }
-.wall-toolbar select {
-  font: inherit;
-  color: var(--text);
-  padding: 7px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--glass-line);
-  background: rgba(195, 180, 244, 0.1);
-  cursor: pointer;
-}
-.wall-toolbar select option { color: #1a0f33; }
-
 /* ---------- Top bar ---------- */
 
 .topbar {
@@ -195,6 +134,7 @@ body {
   font-weight: 700;
   font-size: clamp(22px, 3vw, 32px);
   letter-spacing: 0.01em;
+  white-space: nowrap;
   background: linear-gradient(90deg, var(--ice), #b99cff 50%, var(--neon-pink));
   -webkit-background-clip: text;
   background-clip: text;
@@ -226,6 +166,12 @@ body {
 }
 .badge-piece.white { color: #ffffff; background: rgba(99, 226, 255, 0.18); border: 1px solid rgba(99, 226, 255, 0.5); }
 .badge-piece.black { color: #1a0f33; background: #e9e2ff; }
+
+/* On narrow phones the badge shows just the piece and colour */
+@media (max-width: 480px) {
+  .badge-verb { display: none; }
+  .badge-color { text-transform: capitalize; }
+}
 
 /* ---------- Layout ---------- */
 
@@ -582,6 +528,7 @@ body {
 
 @media (max-width: 760px) {
   .topbar { padding: 14px 16px; }
+  .wordmark { font-size: 19px; }
   .badge { padding: 6px 12px; font-size: 13px; }
   .status { font-size: 13px; padding: 9px 16px; }
   .sidebar { width: 100%; }
